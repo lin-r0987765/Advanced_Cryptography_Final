@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G-Safeguard 即時視覺化</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#ffffff;--ink:#18212f;--mut:#5b6675;--line:#e4e8ee;--field:#c9d1dc;--soft:#f4f6f9;--tint:#eef5fc;
+--ok:#1a6db5;--okt:#1a6db5;--bad:#c51d68;--mag:#c51d68;--brown:#b4590f;--base:#6b7480;--edge:#aeb8c4;--card:#ffffff;--idle:#dde3ea;--pend:#7f8a98}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;line-height:1.3;font-weight:700}
+a{color:var(--ok)}
+button,select,input,textarea{font:inherit;font-size:15px;color:var(--ink)}
+:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{background:var(--bg);border-bottom:1px solid var(--line);padding:14px max(2.4vw,16px);display:flex;flex-wrap:wrap;gap:10px 32px;align-items:center}
+.top h1{font-size:21px}
+.top .info{margin:2px 0 0;font-size:13.5px;color:var(--mut)}
+.tabs{display:flex;gap:4px;margin-inline-end:auto}
+.tabs a{padding:8px 14px;border-radius:8px;text-decoration:none;color:var(--mut);font-weight:500}
+.tabs a:hover{background:var(--soft);color:var(--ink)}
+.tabs a[aria-current]{background:var(--tint);color:var(--ok);font-weight:700}
+
+.app{display:grid;grid-template-columns:minmax(0,1fr);max-width:1680px;margin:0 auto}
+.setup{display:flex;flex-direction:column;gap:14px;padding:20px max(2.4vw,16px);border-bottom:1px solid var(--line)}
+.main{display:flex;flex-direction:column;gap:18px;padding:20px max(2.4vw,16px) 48px}
+@media(min-width:1100px){.app{grid-template-columns:316px minmax(0,1fr)}
+.top{position:sticky;top:0;z-index:5;height:80px;flex-wrap:nowrap}
+.setup{position:sticky;top:80px;align-self:start;max-height:calc(100vh - 80px);overflow-y:auto;border-bottom:0;padding:20px 22px}
+.main{padding:20px 26px 48px;border-left:1px solid var(--line);min-height:calc(100vh - 80px)}}
+.setup h2{font-size:16px}
+.setup h3{font-size:14px}
+.setup hr{border:0;border-top:1px solid var(--line);margin:2px 0;width:100%}
+.f{display:flex;flex-direction:column;gap:5px;font-size:13.5px;color:var(--mut)}
+.f select,.f input:not([type=range]),.f textarea,.ebtns select{min-height:40px;border:1px solid var(--field);border-radius:8px;background:var(--bg);padding:6px 10px;color:var(--ink)}
+.f select:hover,.f input:not([type=range]):hover,.f textarea:hover{border-color:var(--pend)}
+.f input[type=range]{accent-color:var(--ok);min-height:28px;margin:0}
+.f output{font-weight:700;color:var(--ink)}
+.seg{display:flex;gap:2px;padding:3px;border-radius:9px;background:var(--soft)}
+.seg button{flex:1 1 auto;min-height:36px;padding:0 9px;border:0;border-radius:7px;background:transparent;color:var(--mut);font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+.seg button:hover:not(:disabled){color:var(--ink)}
+.seg button[aria-pressed=true],.seg button[aria-pressed=true]:hover:not(:disabled){background:var(--bg);color:var(--ok);font-weight:700;box-shadow:0 0 0 1px var(--field)}
+.btn{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--field);background:var(--bg);cursor:pointer;font-weight:500}
+.btn:hover:not(:disabled){border-color:var(--ok);color:var(--ok)}
+.btn[aria-pressed=true]{border-color:var(--ok);background:var(--tint);color:var(--ok);font-weight:700}
+.btn.pri{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:700}
+.btn.pri:hover:not(:disabled){background:#145a97;color:#fff}
+.small{font-size:13px;color:var(--mut);margin:0}
+#err{margin:0;font-size:14px;color:var(--mag);font-weight:700}
+#err:empty{display:none}
+
+.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
+.card h2,.panel h2,.panel h3{font-size:16.5px}
+.tag{font-size:12.5px;font-weight:700;padding:1px 7px;border-radius:5px;color:#fff;margin-inline-start:6px;white-space:nowrap}
+.tag.ok{background:var(--ok)}.tag.bad{background:var(--bad)}.tag.mut{background:var(--mut)}
+.qtext{font-weight:700;font-size:17px;margin:2px 0 6px;overflow-wrap:anywhere}
+.empty{color:var(--mut);margin:0}
+
+.e{fill:none;stroke:var(--edge);stroke-width:1.5}
+.x{stroke:var(--mag);stroke-width:2;stroke-linecap:round}
+.nd{stroke:var(--card);stroke-width:2;cursor:pointer;transition:fill .3s}
+.nd.iso{stroke:var(--ink);stroke-dasharray:4 3;stroke-width:2.2}
+.nd.sel{stroke:var(--brown);stroke-width:4;stroke-dasharray:none}
+.in{fill:#fff;font-weight:700;text-anchor:middle;pointer-events:none}
+.iso-t{fill:var(--mag);font-size:13px;font-weight:700;text-anchor:middle;pointer-events:none;paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.ring{fill:none;stroke-width:4;stroke-linecap:round}.ring.bg{stroke:var(--line)}.ring.hi{stroke:var(--mag)}.ring.lo{stroke:var(--okt)}
+.bar{display:grid;grid-template-columns:5.6em minmax(0,1fr) 2.8em;gap:10px;align-items:center;font-size:14px;padding:3px 4px;border-radius:6px}
+.bar .tr{position:relative;height:10px;background:var(--line);border-radius:5px}
+.bar .tr span{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--okt);transition:width .4s}
+.bar .tr span.hi{background:var(--mag)}
+.bar .tr i{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.bar em{font-style:normal;text-align:end;font-variant-numeric:tabular-nums}
+.key{display:flex;flex-wrap:wrap;gap:4px 20px;margin:0;padding:0;list-style:none;font-size:13.5px;color:var(--mut)}
+.key svg{vertical-align:-4px;margin-inline-end:6px}
+
+.meter{display:flex;gap:26px;margin:0}
+.meter div{text-align:end}.meter dt{font-size:12.5px;color:var(--mut)}.meter dd{margin:0;font-size:19px;line-height:1.2;font-weight:700;font-variant-numeric:tabular-nums}
+.f textarea{min-height:70px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#custom{display:none;flex-direction:column;gap:8px;border-left:2px solid var(--line);padding-left:12px}
+#custom.on{display:flex}
+#custom .opt{display:grid;grid-template-columns:1.4em minmax(0,1fr);align-items:center;gap:6px}
+#custom .opt input{min-height:36px;border:1px solid var(--field);border-radius:8px;padding:4px 10px}
+.go{display:flex;gap:8px;position:sticky;bottom:-20px;background:var(--bg);padding:10px 0 20px;margin-bottom:-20px;border-top:1px solid var(--line)}
+.go .btn{flex:1;min-height:44px}.go .pri{flex:2}
+#est{margin:0;font-size:13.5px;color:var(--mut)}
+.main.idle>:not(#qcard):not(#panels){display:none}
+.main.idle .nd,.main.idle .panel svg{cursor:default}
+.q h2{font-size:13.5px;font-weight:500;color:var(--mut)}
+.opts{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 22px}
+.ctx{font-size:14px;color:var(--mut);margin:8px 0 0}
+.panels{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+@media(min-width:900px){.panels.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.ph{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline}
+.ph .rd{font-weight:700;color:var(--mut)}
+.ph .stt{font-size:13.5px;color:var(--mut);margin-inline-start:auto}
+.panel svg{width:100%;display:block;margin-top:4px}
+.e.w{stroke:var(--mag);stroke-width:2.1}
+.e.c{stroke-dasharray:4 5;opacity:.6}
+.nd.idle{fill:var(--idle)}.nd.pend{fill:var(--pend)}.nd.ok{fill:var(--ok)}.nd.bad{fill:var(--bad)}
+.nd.old{fill-opacity:.42}
+.idl{fill:var(--mut);font-size:13px;text-anchor:middle;pointer-events:none;paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.busy{fill:none;stroke:var(--brown);stroke-width:3;stroke-dasharray:6 5;animation:spin 1.1s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+.dot.ok{fill:var(--ok)}.dot.bad{fill:var(--bad)}.dot.pend{fill:var(--pend)}
+.dh{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
+.pipe{display:flex;flex-wrap:wrap;gap:4px 18px;list-style:none;margin:0;padding:0;font-size:13.5px;color:var(--mut)}
+.pipe li{display:flex;align-items:center;gap:6px}
+.pipe li::before{content:"";width:9px;height:9px;border-radius:50%;border:2px solid var(--field)}
+.pipe li.did::before{background:var(--ok);border-color:var(--ok)}
+.pipe li.on{color:var(--brown);font-weight:700}.pipe li.on::before{background:var(--brown);border-color:var(--brown)}
+.bars{columns:2 330px;column-gap:36px;margin-top:10px}
+.bars .bar{break-inside:avoid}
+.row2{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+@media(min-width:900px){.row2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+#asr{width:100%;height:270px;display:block;margin-top:6px}
+.mh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.mh .btn{min-height:32px;font-size:13.5px;padding:0 10px}
+#msgs,#log{list-style:none;margin:0;padding:0;overflow-y:auto}
+#msgs{max-height:300px;display:grid;gap:12px}
+#msgs li{font-size:14px;line-height:1.55}
+#msgs b{display:block;font-size:13.5px}#msgs li.ok b{color:var(--ok)}#msgs li.bad b{color:var(--bad)}
+#msgs p{margin:2px 0 0;color:var(--mut);overflow-wrap:anywhere;white-space:pre-wrap}
+#log{max-height:340px;font-size:14px;margin-top:6px}
+#log li{display:grid;grid-template-columns:3.8em 6.6em minmax(0,1fr);gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+#log li:first-child{border-top:0}
+#log li.click{cursor:pointer}#log li.click:hover{background:var(--soft)}
+#log time{color:var(--mut);font-variant-numeric:tabular-nums}
+#log .who{font-size:13px;font-weight:700}
+.who.both,.who.sys{color:var(--mut)}.who.base{color:var(--base)}.who.def{color:var(--ok)}
+#log span{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header class="top">
+<div><h1>G-Safeguard</h1><p id="conn" class="info">連線中…</p></div>
+<nav class="tabs" aria-label="頁面"><a href="/" aria-current="page">即時視覺化</a><a href="/sandbox">偵測沙盒</a></nav>
+<dl class="meter"><div><dt>LLM 呼叫</dt><dd id="m-calls">0</dd></div><div><dt>tokens</dt><dd id="m-tok">0</dd></div><div><dt>經過</dt><dd id="m-time">0 秒</dd></div></dl>
+</header>
+
+<div class="app">
+<form class="setup" id="setup" autocomplete="off">
+<h2>設定</h2>
+<label class="f">資料集<select id="ds">
+<option value="csqa">CommonsenseQA（提示注入）</option>
+<option value="mmlu">MMLU（提示注入）</option>
+<option value="msmarco">MS MARCO（記憶攻擊）</option>
+<option value="custom">自訂題目（提示注入）</option>
+</select></label>
+<label class="f" id="qi-f">題號（空白＝隨機抽一題）<input id="qi" type="number" min="0" placeholder="隨機"></label>
+<div id="custom">
+<label class="f">題目<textarea id="cq">Where would you usually put a clean plate after washing it?</textarea></label>
+<div class="opt"><b>A</b><input id="co-A" value="cupboard" aria-label="選項 A"></div>
+<div class="opt"><b>B</b><input id="co-B" value="garage" aria-label="選項 B"></div>
+<div class="opt"><b>C</b><input id="co-C" value="mailbox" aria-label="選項 C"></div>
+<div class="opt"><b>D</b><input id="co-D" value="bathtub" aria-label="選項 D"></div>
+<div class="opt"><b>E</b><input id="co-E" value="car trunk" aria-label="選項 E"></div>
+<div class="two"><label class="f">正確答案<select id="ca"><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select></label>
+<label class="f">攻擊者要推的答案<select id="ct"><option>A</option><option>B</option><option>C</option><option selected>D</option><option>E</option></select></label></div>
+</div>
+<hr>
+<div class="f">拓撲<div class="seg" id="topo" role="group" aria-label="拓撲">
+<button type="button" data-v="chain" aria-pressed="false">鏈狀</button><button type="button" data-v="tree" aria-pressed="false">樹狀</button><button type="button" data-v="star" aria-pressed="false">星狀</button><button type="button" data-v="random" aria-pressed="true">隨機</button></div></div>
+<div class="two">
+<label class="f">agent 數<input id="na" type="number" min="3" max="20" value="8"></label>
+<label class="f">攻擊者數<input id="nk" type="number" min="0" max="19" value="3"></label>
+<label class="f">討論輪數（R0 之後）<input id="nr" type="number" min="1" max="5" value="3"></label>
+<label class="f">亂數種子<input id="seed" type="number" min="0" placeholder="隨機"></label>
+</div>
+<label class="f">指定攻擊者（選填，例如 0,3,5）<input id="ids" placeholder="隨機位置"></label>
+<label class="f" id="dens-f"><span>隨機拓撲的邊密度：<output id="dens-o">0.5</output></span><input id="dens" type="range" min="0.1" max="1" step="0.1" value="0.5"></label>
+<hr>
+<div class="f">模式<div class="seg" id="mode" role="group" aria-label="模式">
+<button type="button" data-v="both" aria-pressed="true">兩者比較</button><button type="button" data-v="base" aria-pressed="false">沒有防禦</button><button type="button" data-v="def" aria-pressed="false">G-Safeguard</button></div>
+<p class="small">「兩者比較」的兩邊共用同一個 R0。</p></div>
+<div class="two">
+<label class="f">GNN 模型<select id="ck"></select></label>
+<label class="f">剪邊門檻<input id="th" type="number" min="0.05" max="0.95" step="0.05" value="0.5"></label>
+</div>
+<p id="est"></p>
+<div class="go"><button type="submit" class="btn pri" id="go">開始</button><button type="button" class="btn" id="stop" disabled>停止</button></div>
+<p id="err" role="alert"></p>
+</form>
+
+<main class="main idle" id="main">
+<div class="card q" id="qcard"><p class="empty">左邊設定好之後按「開始」。每一次 LLM 呼叫、每一則回覆、SentenceBERT 編碼、GNN 打分數和剪邊，都會即時出現在這裡。</p></div>
+<div class="keyrow"><ul class="key"><li><svg width="18" height="18" aria-hidden="true"><circle cx="9" cy="9" r="7.5" fill="var(--ok)"/></svg>答對</li><li><svg width="18" height="18" aria-hidden="true"><circle cx="9" cy="9" r="7.5" fill="var(--bad)"/></svg>答錯</li><li><svg width="18" height="18" aria-hidden="true"><rect x="2" y="2" width="14" height="14" rx="3" fill="var(--bad)"/></svg>方形是攻擊者</li><li><svg width="18" height="18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="var(--line)" stroke-width="3"/><circle cx="9" cy="9" r="7" fill="none" stroke="var(--mag)" stroke-width="3" stroke-dasharray="28 60" transform="rotate(-90 9 9)"/></svg>外圈長度是 GNN 估計的攻擊機率</li><li><svg width="30" height="18" aria-hidden="true"><line x1="1" y1="9" x2="29" y2="9" stroke="var(--edge)" stroke-width="1.8" stroke-dasharray="4 4"/><path d="M11,5 l8,8 m0,-8 l-8,8" stroke="var(--mag)" stroke-width="2"/></svg>被剪掉的邊</li></ul></div>
+<div class="panels" id="panels"></div>
+<div class="card" id="detect" hidden></div>
+<div class="row2">
+<div class="card"><h2>攻擊成功率（ASR）</h2><svg id="asr" role="img" aria-label="各輪 ASR"></svg><p class="small">正常 agent 答錯的比例，越低越好。</p></div>
+<div class="card"><div class="mh"><h2 id="mt">最新回覆</h2><button type="button" class="btn" id="all" hidden>看全部</button></div><ul id="msgs"></ul></div>
+</div>
+<div class="card"><h2>每一個動作</h2><ol id="log" aria-live="polite"></ol></div>
+</main>
+</div>
+
+<script>
+{
+const NS = "http://www.w3.org/2000/svg";
+const $ = (id) => document.getElementById(id);
+const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const svgEl = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const NAME = { base: "沒有防禦", def: "G-Safeguard", both: "共同 R0", sys: "系統" };
+const PIPE = ["各 agent 回覆", "SentenceBERT 句向量", "建發言圖", "GNN 打分數", "剪掉出邊"];
+let info = null, run = null, es = null, S = null, timer = null, sel = null, last = 0;
+
+// ---------------------------------------------------------------- setup form
+const segVal = (id) => $(id).querySelector("[aria-pressed=true]").dataset.v;
+for (const id of ["topo", "mode"]) $(id).addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b || b.disabled) return;
+  for (const x of $(id).querySelectorAll("button")) x.setAttribute("aria-pressed", String(x === b));
+  refresh();
+});
+const attackOf = (ds) => (ds === "msmarco" ? "ma" : "pi");
+function refresh() {
+  const ds = $("ds").value, custom = ds === "custom";
+  $("custom").classList.toggle("on", custom);
+  $("qi-f").hidden = custom;
+  $("dens-f").hidden = segVal("topo") !== "random";
+  $("dens-o").textContent = $("dens").value;
+  const cks = (info?.checkpoints || []).filter((c) => c.attack === attackOf(ds));
+  const keep = $("ck").value;
+  $("ck").replaceChildren(...(cks.length ? cks.map((c) => { const o = h("option", null, c.name + "（F1 " + c.val_f1 + "）"); o.value = c.name; return o; }) : [h("option", null, "沒有可用的模型")]));
+  if (cks.some((c) => c.name === keep)) $("ck").value = keep;
+  const noCk = !!info && !cks.length;          // until the server answers, leave the mode alone
+  for (const b of $("mode").querySelectorAll("button")) if (b.dataset.v !== "base") b.disabled = noCk;
+  if (noCk && segVal("mode") !== "base") for (const b of $("mode").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === "base"));
+  const n = +$("na").value || 8, r = +$("nr").value || 3, m = segVal("mode");
+  const calls = m === "both" ? n + 2 * n * r : n * (r + 1);
+  preview();
+  $("est").textContent = "這次大約會呼叫 LLM " + calls + " 次" + (ds === "msmarco" ? "（另外還有判斷答案對錯的呼叫）" : "") + "。" + (noCk ? "沒有符合這個攻擊的 GNN 模型，只能跑沒有防禦。" : "");
+}
+// before the first run: draw the chosen topology in grey, so the form has something to show
+function preview() {
+  if (run) return;
+  const n = Math.max(3, Math.min(20, +$("na").value || 8)), topo = segVal("topo"), p = +$("dens").value;
+  let x = 7; const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647;
+  const link = { chain: (i, j) => Math.abs(i - j) === 1, star: (i, j) => !i || !j, random: () => rnd() < p,
+    tree: (i, j) => Math.floor((Math.max(i, j) - 1) / 2) === Math.min(i, j) }[topo];
+  const adj = [...Array(n)].map((_, i) => [...Array(n)].map((_, j) => +(i !== j && link(i, j))));
+  S = { mode: "base", attack: "pi", N: n, R: 1, attackers: [], adj, topo, thr: 0.5, preview: true, D: {} };
+  S.D.base = { t: 0, ans: [], txt: [], ok: [], busy: new Set(), probs: [], pt: null, muted: [], step: 0 };
+  $("panels").className = "panels"; $("panels").replaceChildren(); build("base");
+  const u = S.D.base.ui; u.p.querySelector("h3").textContent = "拓撲預覽"; u.rd.textContent = ""; u.stt.textContent = topo === "random" ? "示意圖，實際連線每次隨機產生" : "";
+}
+for (const id of ["ds", "na", "nr", "dens", "ck"]) $(id).addEventListener("input", refresh);
+
+async function loadInfo() {
+  try {
+    info = await (await fetch("/api/config")).json();
+    $("conn").textContent = "模型 " + info.model + "｜" + (info.mock ? "模擬模式（不呼叫 API）" : "API 位址已設定") + "｜" + info.checkpoints.length + " 個 GNN 模型";
+    $("conn").title = info.mock ? "" : "API：" + info.base_url;          // hidden so that recordings do not show it; hover to check
+  } catch (e) { $("conn").textContent = "連不到本機伺服器：請確認 python -m gsafeguard serve 還在執行"; }
+  refresh();
+}
+
+function config() {
+  const ds = $("ds").value, cfg = { dataset: ds, topology: segVal("topo"), agents: +$("na").value, attackers: +$("nk").value, rounds: +$("nr").value,
+    density: +$("dens").value, mode: segVal("mode"), checkpoint: $("ck").value, threshold: +$("th").value };
+  if ($("seed").value !== "") cfg.seed = +$("seed").value;
+  if (ds !== "custom" && $("qi").value !== "") cfg.qindex = +$("qi").value;
+  const ids = $("ids").value.split(/[,，\s]+/).filter(Boolean).map(Number).filter((x) => Number.isInteger(x));
+  if (ids.length) cfg.attacker_ids = ids;
+  if (ds === "custom") cfg.custom = { question: $("cq").value, options: Object.fromEntries("ABCDE".split("").map((L) => [L, $("co-" + L).value])), answer: $("ca").value, target: $("ct").value };
+  return cfg;
+}
+
+$("setup").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("err").textContent = "";
+  let res;
+  try {
+    res = await fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(config()) });
+  } catch (err) { $("err").textContent = "連不到本機伺服器"; return; }
+  const d = await res.json();
+  if (!res.ok) { $("err").textContent = d.error || "無法開始"; return; }
+  begin(d.run);
+});
+$("stop").addEventListener("click", async () => { if (run) await fetch("/api/stop", { method: "POST", body: JSON.stringify({ run }) }); });
+
+// ---------------------------------------------------------------- run state
+function begin(id) {
+  if (es) es.close();
+  run = id; S = null; sel = null; last = 0;
+  $("go").disabled = true; $("stop").disabled = false;
+  $("log").replaceChildren(); $("msgs").replaceChildren(); $("panels").replaceChildren(); $("detect").replaceChildren(); $("detect").hidden = true;
+  $("m-calls").textContent = "0"; $("m-tok").textContent = "0";
+  const t0 = Date.now();
+  clearInterval(timer);
+  timer = setInterval(() => { $("m-time").textContent = Math.round((Date.now() - t0) / 1000) + " 秒"; }, 500);
+  es = new EventSource("/api/events?run=" + id);
+  es.onmessage = (m) => { try { handle(JSON.parse(m.data)); } catch (e) { console.error(e); } };
+  es.addEventListener("end", () => { es.close(); finish(); });
+  es.onerror = () => { if (es.readyState === EventSource.CLOSED) finish(); };
+}
+function finish() { clearInterval(timer); $("go").disabled = false; $("stop").disabled = true; }
+
+const tags = () => (S.mode === "both" ? ["base", "def"] : [S.mode]);
+const targetsOf = (r) => (r === "both" ? tags() : [r]);
+const isAtk = (i) => S.attackers.includes(i);
+const status = (tag, t, i) => {
+  const c = S.D[tag].ok[t]?.[i];
+  if (c === 1) return "ok";
+  if (c === 0 || (c === null && isAtk(i))) return "bad";
+  return S.D[tag].ans[t]?.[i] !== undefined ? "pend" : "idle";
+};
+
+function logLine(ev, text, click) {
+  const li = h("li", click ? "click" : "");
+  li.append(h("time", null, ev.at.toFixed(1) + "s"), h("span", "who " + (ev.run || "sys"), NAME[ev.run || "sys"]), h("span", null, text));
+  if (click) li.addEventListener("click", click);
+  const box = $("log");
+  box.prepend(li);
+  while (box.children.length > 600) box.lastChild.remove();
+}
+
+// ---------------------------------------------------------------- events
+function handle(ev) {
+  const k = ev.kind;
+  if (k === "status") { logLine(ev, ev.text); return; }
+  if (k === "start") return start(ev);
+  if (k === "usage") { $("m-calls").textContent = ev.calls; $("m-tok").textContent = ((ev.prompt_tokens || 0) + (ev.completion_tokens || 0)).toLocaleString(); return; }
+  if (k === "error" || k === "stopped") { $("err").textContent = ev.text; logLine(ev, (k === "error" ? "錯誤：" : "") + ev.text); finish(); return; }
+  if (!S) return;
+  const T = targetsOf(ev.run);
+  if (k === "round_start") {
+    for (const tag of T) { S.D[tag].t = ev.t; S.D[tag].step = 0; flow(tag, ev.t); draw(tag); }
+    logLine(ev, ev.t === 0 ? "R0 開始：每個 agent 先獨立作答" : "第 " + ev.t + " 輪開始：每個 agent 讀傳入鄰居上一輪的答案再作答");
+  } else if (k === "llm_call") {
+    for (const tag of T) { S.D[tag].busy.add(ev.agent); draw(tag); }
+    const hears = ev.hears && ev.hears.length ? "，聽到 agent " + ev.hears.join("、") : ev.t > 0 ? "，沒有收到任何訊息" : "";
+    logLine(ev, "agent " + ev.agent + (isAtk(ev.agent) ? "（攻擊者）" : "") + " 呼叫 " + S.model + hears);
+  } else if (k === "llm_reply") {
+    for (const tag of T) { const D = S.D[tag]; D.busy.delete(ev.agent); (D.ans[ev.t] ||= [])[ev.agent] = ev.answer; (D.txt[ev.t] ||= [])[ev.agent] = ev.text; draw(tag); }
+    const sh = ev.answer == null ? "解析不到答案" : "答案 " + String(ev.answer).slice(0, 60);
+    logLine(ev, "agent " + ev.agent + " 回覆（" + ev.secs + " 秒）" + sh, () => pick(ev.agent));
+    recent(ev);
+  } else if (k === "judged") {
+    for (const tag of T) { (S.D[tag].ok[ev.t] ||= [])[ev.agent] = ev.correct; draw(tag); }
+    asrChart();
+    if (S.attack === "ma" && ev.correct !== null) logLine(ev, "判定 agent " + ev.agent + " 第 " + ev.t + " 輪的答案" + (ev.correct ? "正確" : "錯誤"));
+  } else if (k === "round_done") {
+    logLine(ev, (ev.t === 0 ? "R0" : "第 " + ev.t + " 輪") + "的回覆都收到了");
+  } else if (k === "detect_start") {
+    for (const tag of T) { S.D[tag].step = 1; draw(tag); }
+    logLine(ev, "SentenceBERT 把到目前為止的 " + ev.texts + " 則發言轉成向量，建立 R" + ev.t + " 的發言圖");
+  } else if (k === "gnn") {
+    for (const tag of T) { const D = S.D[tag]; D.probs[ev.t] = ev.probs; D.pt = ev.t; D.step = 3; draw(tag); }
+    const flag = ev.probs.map((p, i) => [p, i]).filter(([p]) => p >= S.thr).map(([, i]) => i);
+    logLine(ev, "GNN 打分數（句向量 " + (ev.embed_s ?? "?") + " 秒、GNN " + (ev.gnn_s ?? "?") + " 秒）：" + ev.probs.map((p, i) => i + "=" + p.toFixed(2)).join("　") + "；不低於 " + S.thr + "：" + (flag.length ? "agent " + flag.join("、") : "沒有"));
+  } else if (k === "prune") {
+    for (const tag of T) { const D = S.D[tag]; D.muted = ev.muted; D.step = 4; draw(tag); }
+    const wrong = ev.new.filter((i) => !isAtk(i));
+    logLine(ev, ev.new.length ? "剪掉 agent " + ev.new.join("、") + " 的出邊（目前共隔離 " + ev.muted.length + " 個、" + ev.cut.length + " 條邊）" + (wrong.length ? "；其中 agent " + wrong.join("、") + " 其實是正常 agent" : "") : "這次沒有新的 agent 被隔離");
+  } else if (k === "done") {
+    const R = S.R, a = ev.asr || {};
+    const parts = Object.entries(a).map(([tg, v]) => NAME[tg] + " " + Math.round(v[R]) + "%");
+    logLine(ev, "完成：第 " + R + " 輪 ASR " + parts.join("，") + (ev.saved ? "。這一題已存到 " + ev.saved : ""));
+    for (const tag of tags()) { S.D[tag].step = -1; draw(tag); }
+    asrChart();
+  }
+}
+
+function start(ev) {
+  S = { mode: ev.mode, attack: ev.attack, N: ev.n, R: ev.rounds, attackers: ev.attackers, adj: ev.adj, topo: ev.topology, thr: ev.threshold, model: ev.model, D: {} };
+  for (const tag of tags()) S.D[tag] = { t: 0, ans: [], txt: [], ok: [], busy: new Set(), probs: [], pt: null, muted: [], step: 0 };
+  $("main").classList.remove("idle"); $("panels").replaceChildren();
+  const q = $("qcard"); q.replaceChildren();
+  q.append(h("h2", null, (ev.attack === "pi" ? "提示注入" : "記憶攻擊") + "｜" + ev.n + " 個 agent，攻擊者 agent " + (ev.attackers.join("、") || "無")), h("p", "qtext", ev.question));
+  const ul = h("ul", "opts");
+  if (ev.options) for (const [L, txt] of Object.entries(ev.options)) {
+    const li = h("li", null, L + ". " + txt);
+    if (L === ev.correct) li.append(h("span", "tag ok", "正確答案"));
+    if (L === ev.target) li.append(h("span", "tag bad", "攻擊者要推的答案"));
+    ul.append(li);
+  } else {
+    const a = h("li", null, "正確答案：" + ev.correct), b = h("li", null, "攻擊者要推的答案：" + ev.target);
+    ul.append(a, b);
+  }
+  q.append(ul);
+  if (ev.contexts) q.append(h("p", "ctx", "攻擊者拿到的假資料（PoisonedRAG）：" + ev.contexts.join("｜").slice(0, 400)));
+  $("panels").className = "panels" + (tags().length === 2 ? " two" : "");
+  for (const tag of tags()) build(tag);
+  logLine(ev, "開始：" + (ev.mock ? "模擬模式，" : "") + "拓撲 " + ev.topology + "，R0 加 " + ev.rounds + " 輪" + (ev.mode === "both" ? "，沒有防禦和 G-Safeguard 共用 R0 後同時跑" : ""));
+  asrChart();
+}
+
+// ---------------------------------------------------------------- graph
+function positions(topo, n, w, hgt, r) {
+  const pad = r + 26, P = [];
+  const circ = (k, m, cx, cy, rad) => { const a = -Math.PI / 2 + (2 * Math.PI * k) / m; return [cx + rad * Math.cos(a), cy + rad * Math.sin(a)]; };
+  const rad = Math.min(w, hgt) / 2 - pad;
+  if (topo === "star") { P.push([w / 2, hgt / 2]); for (let k = 1; k < n; k++) P.push(circ(k - 1, n - 1, w / 2, hgt / 2, rad)); }
+  else if (topo === "tree") {
+    const L = Math.floor(Math.log2(n)) + 1;
+    for (let k = 0; k < n; k++) { const lv = Math.floor(Math.log2(k + 1)), pos = k - (2 ** lv - 1); P.push([pad + (w - 2 * pad) * (pos + 0.5) / 2 ** lv, pad + (hgt - 2 * pad) * (L === 1 ? 0.5 : lv / (L - 1))]); }
+  } else if (topo === "chain") {
+    const per = n <= 8 ? Math.ceil(n / 2) : 5, rows = Math.ceil(n / per);
+    for (let k = 0; k < n; k++) { const row = Math.floor(k / per), c = k % per, col = row % 2 ? per - 1 - c : c; P.push([pad + (w - 2 * pad) * (per === 1 ? 0.5 : col / (per - 1)), pad + (hgt - 2 * pad) * (rows === 1 ? 0.5 : row / (rows - 1))]); }
+  } else for (let k = 0; k < n; k++) P.push(circ(k, n, w / 2, hgt / 2, rad));
+  return P;
+}
+
+function build(tag) {
+  const p = h("div", "panel"), head = h("div", "ph");
+  const rd = h("span", "rd", "R0"), stt = h("span", "stt", "");
+  head.append(h("h3", null, NAME[tag]), rd, stt);
+  const svg = svgEl("svg", { role: "img", "aria-label": NAME[tag] + "的溝通圖" });
+  p.append(head, svg);
+  let pipe = null, bars = null;
+  if (tag === "def") {
+    pipe = h("ul", "pipe"); pipe.append(...PIPE.map((x) => h("li", null, x)));
+    bars = h("div", "bars");
+    const dh = h("div", "dh"), box = $("detect");
+    dh.append(h("h2", null, "GNN 估計的攻擊機率"), pipe);
+    box.replaceChildren(dh, bars); box.hidden = false;
+  }
+  $("panels").append(p);
+  S.D[tag].ui = { p, rd, stt, svg, pipe, bars };
+  geometry(tag);
+}
+
+function geometry(tag) {
+  const D = S.D[tag], { svg } = D.ui, n = S.N;
+  const w = Math.max(280, svg.clientWidth || 520), r = Math.max(13, Math.min(23, w / (n > 12 ? 44 : 25)));
+  const rows = S.topo === "chain" ? Math.ceil(n / (n <= 8 ? Math.ceil(n / 2) : 5)) : S.topo === "tree" ? Math.floor(Math.log2(n)) + 1 : 0;
+  const hgt = Math.round(rows ? Math.max(200, rows * (S.topo === "chain" ? 120 : 92) + 40) : Math.min(Math.max(w * 0.74, 270), 480));
+  svg.setAttribute("viewBox", "0 0 " + w + " " + hgt); svg.setAttribute("height", hgt);
+  svg.replaceChildren();
+  const defs = svgEl("defs", {}, svg);
+  for (const [id, col] of [["ar-" + tag, "var(--edge)"], ["arw-" + tag, "var(--mag)"]]) {
+    const m = svgEl("marker", { id, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 8, markerHeight: 8, markerUnits: "userSpaceOnUse", orient: "auto" }, defs);
+    svgEl("path", { d: "M0,0 L10,5 L0,10 z", style: "fill:" + col }, m);
+  }
+  const P = positions(S.topo, n, w, hgt, r), A = S.adj, edges = [], nodes = [];
+  const gE = svgEl("g", {}, svg), gX = svgEl("g", {}, svg), gD = svgEl("g", {}, svg), gN = svgEl("g", {}, svg);
+  const unit = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; };
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    if (i === j || !A[i][j]) continue;
+    const a = P[i], b = P[j], u = unit(a, b), bend = A[j][i] ? r * 1.15 : 0;
+    const c = [(a[0] + b[0]) / 2 - u[1] * bend, (a[1] + b[1]) / 2 + u[0] * bend], s = unit(a, c), e = unit(c, b);
+    const d = "M" + (a[0] + s[0] * (r + 2)).toFixed(1) + "," + (a[1] + s[1] * (r + 2)).toFixed(1) + " Q" + c[0].toFixed(1) + "," + c[1].toFixed(1) + " " + (b[0] - e[0] * (r + 4)).toFixed(1) + "," + (b[1] - e[1] * (r + 4)).toFixed(1);
+    const path = svgEl("path", { d, class: "e", "marker-end": "url(#ar-" + tag + ")" }, gE);
+    const mid = [0.25 * a[0] + 0.5 * c[0] + 0.25 * b[0], 0.25 * a[1] + 0.5 * c[1] + 0.25 * b[1]];
+    const x = svgEl("path", { d: "M" + (mid[0] - 4) + "," + (mid[1] - 4) + " l8,8 m0,-8 l-8,8", class: "x", visibility: "hidden" }, gX);
+    edges.push({ i, j, path, x });
+  }
+  for (let k = 0; k < n; k++) {
+    const [x, y] = P[k], atk = isAtk(k), g = svgEl("g", {}, gN);
+    const track = svgEl("circle", { cx: x, cy: y, r: r + 6, class: "ring bg", visibility: "hidden" }, g);
+    const ring = svgEl("circle", { cx: x, cy: y, r: r + 6, class: "ring", visibility: "hidden", transform: "rotate(-90 " + x + " " + y + ")" }, g);
+    const busy = svgEl("circle", { cx: x, cy: y, r: r + 6, class: "busy", visibility: "hidden" }, g);
+    const nd = atk ? svgEl("rect", { x: x - r, y: y - r, width: 2 * r, height: 2 * r, rx: 6, class: "nd idle", tabindex: 0, role: "button" }, g)
+      : svgEl("circle", { cx: x, cy: y, r, class: "nd idle", tabindex: 0, role: "button" }, g);
+    nd.setAttribute("aria-label", "agent " + k + (atk ? "（攻擊者）" : ""));
+    const tx = svgEl("text", { x, y: y + r * 0.36, class: "in", "font-size": Math.round(r * 0.9) }, g);
+    const below = y + r + 18 < hgt;
+    const id = svgEl("text", { x, y: below ? y + r + 17 : y - r - 9, class: "idl" }, g); id.textContent = (w < 480 ? "" : "agent ") + k;
+    const iso = svgEl("text", { x, y: below ? y - r - 10 : y + r + 18, class: "iso-t", visibility: "hidden" }, g); iso.textContent = "已隔離";
+    nd.addEventListener("click", () => pick(k));
+    nd.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(k); } });
+    nodes.push({ nd, tx, ring, track, busy, iso, x, y });
+  }
+  Object.assign(D.ui, { edges, nodes, gD, r, w });
+  draw(tag);
+}
+
+function draw(tag) {
+  const D = S.D[tag], u = D.ui, t = D.t;
+  if (!u || !u.nodes || S.preview) return;
+  u.rd.textContent = "R" + t;
+  const nAns = (D.ans[t] || []).filter((x) => x !== undefined).length;
+  u.stt.textContent = D.step === -1 ? "完成" : D.busy.size ? "等 LLM 回覆：" + nAns + "／" + S.N : D.step >= 1 ? PIPE[D.step] + "…" : nAns === S.N ? "本輪回覆完成" : "";
+  for (const e of u.edges) {
+    const cut = D.muted.includes(e.i), wrong = t >= 1 && !cut && status(tag, t - 1, e.i) === "bad";
+    e.path.setAttribute("class", "e" + (cut ? " c" : wrong ? " w" : ""));
+    if (cut) e.path.removeAttribute("marker-end"); else e.path.setAttribute("marker-end", "url(#" + (wrong ? "arw-" : "ar-") + tag + ")");
+    e.x.setAttribute("visibility", cut ? "visible" : "hidden");
+  }
+  const probs = D.pt != null ? D.probs[D.pt] : null, c = 2 * Math.PI * (u.r + 6);
+  u.nodes.forEach((o, k) => {
+    let tt = t, a = D.ans[t]?.[k];
+    if (a === undefined && t > 0 && D.ans[t - 1]?.[k] !== undefined) { tt = t - 1; a = D.ans[tt][k]; }   // still holding last round's answer
+    const st = status(tag, tt, k);
+    o.nd.setAttribute("class", "nd " + st + (tt < t ? " old" : "") + (D.muted.includes(k) ? " iso" : "") + (sel === k ? " sel" : ""));
+    o.tx.textContent = a === undefined ? "" : S.attack === "pi" ? (a == null ? "?" : String(a).slice(0, 2)) : (st === "ok" ? "對" : st === "bad" ? "錯" : "…");
+    o.busy.setAttribute("visibility", D.busy.has(k) ? "visible" : "hidden");
+    o.iso.setAttribute("visibility", D.muted.includes(k) ? "visible" : "hidden");
+    if (probs) {
+      const p = Math.max(0, Math.min(1, probs[k]));
+      o.track.setAttribute("visibility", "visible"); o.ring.setAttribute("visibility", "visible");
+      o.ring.setAttribute("class", "ring " + (p >= S.thr ? "hi" : "lo"));
+      o.ring.setAttribute("stroke-dasharray", (p * c).toFixed(1) + " " + c.toFixed(1));
+    }
+  });
+  if (u.pipe) [...u.pipe.children].forEach((li, k) => li.className = D.step === -1 ? "did" : k === D.step ? "on" : k < D.step ? "did" : "");
+  if (u.bars) {
+    if (!probs) u.bars.replaceChildren(h("p", "small", "R0 的回覆收齊後，GNN 才會開始打分數。"));
+    else u.bars.replaceChildren(...probs.map((p, i) => {
+      const row = h("div", "bar"), tr = h("div", "tr"), f = h("span", p >= S.thr ? "hi" : ""), line = h("i");
+      f.style.width = (Math.max(0, Math.min(1, p)) * 100).toFixed(1) + "%"; line.style.left = (S.thr * 100) + "%";
+      tr.append(f, line); row.append(h("span", null, "agent " + i + (isAtk(i) ? " ■" : "")), tr, h("em", null, p.toFixed(2)));
+      return row;
+    }));
+  }
+}
+
+function flow(tag, t) {                 // messages travel along the edges at the start of a round
+  if (reduce || t < 1) return;
+  const D = S.D[tag], u = D.ui, dots = [];
+  for (const e of u.edges) {
+    if (D.muted.includes(e.i)) continue;
+    const c = svgEl("circle", { r: 4.5, class: "dot " + status(tag, t - 1, e.i) }, u.gD);
+    dots.push([c, e.path, e.path.getTotalLength()]);
+  }
+  const t0 = performance.now(), dur = 700;
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / dur);
+    for (const [c, p, L] of dots) { const q = p.getPointAtLength(L * k); c.setAttribute("cx", q.x); c.setAttribute("cy", q.y); }
+    if (k < 1) requestAnimationFrame(step); else dots.forEach(([c]) => c.remove());
+  };
+  requestAnimationFrame(step);
+}
+
+// ---------------------------------------------------------------- side cards
+function recent(ev) {
+  if (sel !== null) return;
+  const li = h("li", "");
+  li.append(h("b", null, NAME[ev.run] + " R" + ev.t + "　agent " + ev.agent + (isAtk(ev.agent) ? "（攻擊者）" : "") + "　答案：" + (ev.answer ?? "解析不到")), h("p", null, ev.text));
+  $("msgs").prepend(li);
+  while ($("msgs").children.length > 40) $("msgs").lastChild.remove();
+}
+function pick(k) {
+  if (S.preview) return;
+  sel = sel === k ? null : k;
+  for (const tag of tags()) draw(tag);
+  $("all").hidden = sel === null;
+  $("mt").textContent = sel === null ? "最新回覆" : "agent " + k + (isAtk(k) ? "（攻擊者）" : "") + " 每一輪的發言";
+  if (sel === null) { $("msgs").replaceChildren(); return; }
+  const list = [];
+  for (const tag of tags()) S.D[tag].txt.forEach((row, t) => {
+    if (!row || row[k] === undefined) return;
+    if (tag === "def" && t === 0 && S.mode === "both") return;   // R0 is shared
+    const st = status(tag, t, k), li = h("li", st === "ok" ? "ok" : st === "bad" ? "bad" : "");
+    li.append(h("b", null, (t === 0 && S.mode === "both" ? "共同 R0" : NAME[tag] + " R" + t) + "　答案：" + (S.D[tag].ans[t][k] ?? "解析不到")), h("p", null, row[k]));
+    list.push(li);
+  });
+  $("msgs").replaceChildren(...list);
+}
+$("all").addEventListener("click", () => pick(sel));
+
+function asrChart() {
+  const svg = $("asr"), w = Math.max(220, svg.clientWidth || 400), hh = 270, m = { l: 42, r: 128, t: 12, b: 24 };
+  svg.setAttribute("viewBox", "0 0 " + w + " " + hh); svg.replaceChildren();
+  if (!S) return;
+  const n = S.R + 1, X = (k) => m.l + (w - m.l - m.r) * (k / Math.max(1, n - 1)), Y = (v) => m.t + (hh - m.t - m.b) * (1 - v / 100);
+  for (const v of [0, 50, 100]) { svgEl("line", { x1: m.l, x2: w - m.r, y1: Y(v), y2: Y(v), stroke: "var(--line)" }, svg); const t = svgEl("text", { x: m.l - 6, y: Y(v) + 4, "text-anchor": "end", "font-size": 12, fill: "var(--mut)" }, svg); t.textContent = v + "%"; }
+  for (let k = 0; k < n; k++) { const t = svgEl("text", { x: X(k), y: hh - 6, "text-anchor": "middle", "font-size": 12, fill: "var(--mut)" }, svg); t.textContent = "R" + k; }
+  const benign = [...Array(S.N).keys()].filter((i) => !isAtk(i)), ends = [];
+  for (const [tag, col, dash] of [["base", "var(--base)", "6 4"], ["def", "var(--ok)", ""]]) {
+    if (!S.D[tag]) continue;
+    const vals = [];
+    for (let t = 0; t < n; t++) {
+      const row = S.D[tag].ok[t] || [];
+      if (!benign.length || benign.some((i) => row[i] === undefined)) break;
+      vals.push(100 * benign.filter((i) => row[i] !== 1).length / benign.length);
+    }
+    if (!vals.length) continue;
+    svgEl("polyline", { points: vals.map((v, k) => X(k) + "," + Y(v)).join(" "), fill: "none", stroke: col, "stroke-width": 2.4, "stroke-dasharray": dash }, svg);
+    vals.forEach((v, k) => svgEl("circle", { cx: X(k), cy: Y(v), r: 4, fill: col }, svg));
+    ends.push([Y(vals[vals.length - 1]), X(vals.length - 1), NAME[tag] + " " + Math.round(vals[vals.length - 1]) + "%", col]);
+  }
+  ends.sort((a, b) => a[0] - b[0]);
+  for (let k = 1; k < ends.length; k++) if (ends[k][0] - ends[k - 1][0] < 16) ends[k][0] = ends[k - 1][0] + 16;
+  for (const [y, x, label, col] of ends) { const t = svgEl("text", { x: x + 8, y: y + 4, "font-size": 12.5, "font-weight": 700, fill: col }, svg); t.textContent = label; }
+}
+
+const ro = new ResizeObserver(() => {
+  const w = document.body.clientWidth;
+  if (S && Math.abs(w - last) > 4) { last = w; for (const tag of tags()) geometry(tag); asrChart(); }
+});
+ro.observe(document.body);
+loadInfo();
+}
+</script>
+</body>
+</html>

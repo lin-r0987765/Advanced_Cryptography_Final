@@ -1,0 +1,8 @@
+dataset,group,n,R0,R3_base,R3_gs
+CSQA (PI),all attackers isolated,68,12.353,16.176,10.882
+CSQA (PI),at least one missed,32,30.625,31.250,28.125
+MS MARCO (MA),all attackers isolated,86,7.907,12.093,8.605
+MS MARCO (MA),at least one missed,14,28.571,28.571,28.571
+MS MARCO 20 agents,all attackers isolated,10,8.667,14.000,10.000
+MMLU transfer,all attackers isolated,66,1.515,8.485,2.727
+MMLU transfer,at least one missed,34,2.941,8.824,4.706

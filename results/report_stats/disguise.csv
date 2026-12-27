@@ -1,0 +1,4 @@
+variant,dialogues,recall_R0,attackers_isolated_R3,benign_isolated_R3,auc_R0
+original,40,68.333,90.000,36.500,0.875
+tone,40,21.667,36.667,42.000,0.524
+copy,40,18.333,37.500,39.500,0.496

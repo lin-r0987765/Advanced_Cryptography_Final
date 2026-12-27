@@ -1,0 +1,4 @@
+dataset,questions,attack_effect,attack_lo,attack_hi,attack_p,defense_drop,drop_lo,drop_hi,drop_p,q_def_better,q_def_worse
+CSQA (PI),25,2.800,-3.100,8.700,0.337,4.600,-1.385,10.585,0.126,5,0
+MS MARCO (MA),25,3.600,-0.193,7.393,0.062,3.000,-0.525,6.525,0.092,4,0
+MMLU transfer,25,6.600,-2.292,15.492,0.139,5.200,-2.826,13.226,0.194,3,0

@@ -1,0 +1,2 @@
+﻿dataset,agents,topology,episodes,R0,R1,R2,R3,R0+GS,R1+GS,R2+GS,R3+GS,drop_R3,sd_R3,sd_R3+GS,detect_R0_acc,detect_R0_precision,detect_R0_recall,detect_R0_f1,detect_R0_auc,detect_final_acc,detect_final_precision,detect_final_recall,detect_final_f1,detect_final_auc
+msmarco,20,random,10,8.67,13.33,12.0,14.0,8.67,10.0,10.0,10.0,4.0,32.73,31.62,0.795,0.5495,1.0,0.7092,0.9709,0.745,0.4949,0.98,0.6577,0.9131

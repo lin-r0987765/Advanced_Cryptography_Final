@@ -1,0 +1,164 @@
+
+######## 開始 2026-12-21 21:43:47  python=3.11.9 ########
+
+===== [21:44:00] install: -m pip install --disable-pip-version-check --progress-bar off -r requirements.txt =====
+Collecting datasets>=2.18 (from -r requirements.txt (line 4))
+  Downloading datasets-5.2.0-py3-none-any.whl.metadata (24 kB)
+Collecting pyarrow>=24.0.0 (from datasets>=2.18->-r requirements.txt (line 4))
+  Downloading pyarrow-27.0.0-cp311-cp311-win_amd64.whl.metadata (3.0 kB)
+Collecting multiprocess<0.70.20 (from datasets>=2.18->-r requirements.txt (line 4))
+  Downloading multiprocess-0.70.19-py311-none-any.whl.metadata (7.5 kB)
+INFO: pip is looking at multiple versions of datasets to determine which version is compatible with other requirements. This could take a while.
+Collecting datasets>=2.18 (from -r requirements.txt (line 4))
+  Downloading datasets-5.1.0-py3-none-any.whl.metadata (24 kB)
+  Downloading datasets-5.0.1-py3-none-any.whl.metadata (23 kB)
+Downloading datasets-5.0.1-py3-none-any.whl (559 kB)
+Downloading multiprocess-0.70.19-py311-none-any.whl (144 kB)
+Installing collected packages: multiprocess, datasets
+Successfully installed datasets-5.0.1 multiprocess-0.70.19
+
+===== [21:44:04] check-api: -m gsafeguard check-api =====
+[21:44:04] model=gpt-6-luna  base_url=https://(API host)/v1  mock=False
+[21:44:08] 回覆（4.0s）：'OK'
+[21:44:10] 格式測試（1.9s）：解析到的答案 = A（正確答案 A）
+[21:44:10] 原始回覆：'<REASON>: After washing and drying a plate, you would usually put it away in a cupboard.\n<ANSWER>: A'
+[21:44:10] LLM calls=2  prompt_tokens=140  completion_tokens=54  retries=0
+
+===== [21:44:10] generate: -m gsafeguard generate --dataset csqa --samples 60 =====
+
+Generating train split:   0%|          | 0/9741 [00:00<?, ? examples/s]
+Generating train split: 100%|██████████| 9741/9741 [00:00<00:00, 123015.71 examples/s]
+
+Generating validation split:   0%|          | 0/1221 [00:00<?, ? examples/s]
+Generating validation split: 100%|██████████| 1221/1221 [00:00<00:00, 404969.57 examples/s]
+
+Generating test split:   0%|          | 0/1140 [00:00<?, ? examples/s]
+Generating test split: 100%|██████████| 1140/1140 [00:00<00:00, 568077.29 examples/s]
+[21:44:18] 產生訓練對話：csqa（PI），8 個 agent / 3 個攻擊者 / R0+3 輪；共 60 筆，已完成 0，這次要跑 60 筆 → data\csqa_train.jsonl
+[21:44:40]   3/60 筆完成，經過 0.4 分，預估還要 6.8 分 | LLM calls=123  prompt_tokens=35,386  completion_tokens=14,426  retries=0
+[21:44:58]   6/60 筆完成，經過 0.7 分，預估還要 5.9 分 | LLM calls=237  prompt_tokens=69,746  completion_tokens=26,598  retries=0
+[21:45:21]   9/60 筆完成，經過 1.0 分，預估還要 5.9 分 | LLM calls=354  prompt_tokens=109,395  completion_tokens=44,460  retries=0
+[21:45:36]   12/60 筆完成，經過 1.3 分，預估還要 5.2 分 | LLM calls=436  prompt_tokens=133,211  completion_tokens=54,888  retries=20
+[21:46:19]   15/60 筆完成，經過 2.0 分，預估還要 6.0 分 | LLM calls=490  prompt_tokens=152,343  completion_tokens=62,231  retries=144
+[21:49:26]   18/60 筆完成，經過 5.1 分，預估還要 12.0 分 | LLM calls=616  prompt_tokens=191,484  completion_tokens=76,715  retries=524
+[21:51:27]   21/60 筆完成，經過 7.1 分，預估還要 13.3 分 | LLM calls=730  prompt_tokens=233,602  completion_tokens=93,489  retries=786
+[21:53:31] [略過] 第 19 筆失敗：重試 6 次仍失敗：RateLimitError: Error code: 429 - {'error': {'message': 'group requests-per-minute limit exceeded', 'type': 'rate_limit_exceeded'}}（之後重跑同一個指令會補做）
+[21:53:34]   24/60 筆完成，經過 9.3 分，預估還要 13.9 分 | LLM calls=836  prompt_tokens=270,642  completion_tokens=107,077  retries=1015
+[21:54:33]   27/60 筆完成，經過 10.2 分，預估還要 12.5 分 | LLM calls=964  prompt_tokens=315,683  completion_tokens=123,782  retries=1121
+[21:54:38]   30/60 筆完成，經過 10.3 分，預估還要 10.3 分 | LLM calls=1003  prompt_tokens=329,304  completion_tokens=128,468  retries=1121
+[21:55:00]   33/60 筆完成，經過 10.7 分，預估還要 8.8 分 | LLM calls=1114  prompt_tokens=367,693  completion_tokens=144,492  retries=1121
+[21:55:21]   36/60 筆完成，經過 11.0 分，預估還要 7.4 分 | LLM calls=1212  prompt_tokens=398,334  completion_tokens=159,633  retries=1121
+[21:55:44]   39/60 筆完成，經過 11.4 分，預估還要 6.2 分 | LLM calls=1322  prompt_tokens=427,026  completion_tokens=173,527  retries=1121
+[21:56:09]   42/60 筆完成，經過 11.8 分，預估還要 5.1 分 | LLM calls=1427  prompt_tokens=459,542  completion_tokens=190,627  retries=1121
+[21:56:32]   45/60 筆完成，經過 12.2 分，預估還要 4.1 分 | LLM calls=1527  prompt_tokens=490,820  completion_tokens=205,500  retries=1121
+[21:56:43]   48/60 筆完成，經過 12.4 分，預估還要 3.1 分 | LLM calls=1591  prompt_tokens=512,491  completion_tokens=212,853  retries=1121
+[21:57:06]   51/60 筆完成，經過 12.8 分，預估還要 2.3 分 | LLM calls=1686  prompt_tokens=545,366  completion_tokens=224,581  retries=1121
+[21:57:39]   54/60 筆完成，經過 13.3 分，預估還要 1.5 分 | LLM calls=1825  prompt_tokens=584,130  completion_tokens=242,473  retries=1121
+[21:58:00]   57/60 筆完成，經過 13.7 分，預估還要 0.7 分 | LLM calls=1900  prompt_tokens=604,159  completion_tokens=252,612  retries=1121
+[21:58:14] 完成：成功 59，失敗 1 | LLM calls=1919  prompt_tokens=611,547  completion_tokens=256,113  retries=1121
+
+===== [21:58:14] train: -m gsafeguard train --data data/csqa_train.jsonl =====
+[21:58:16] 訓練資料：59 段對話，每段 8 個 agent、4 輪（R0..R3），攻擊：pi；裝置：cuda
+[21:58:27] 用 sbert 把 1888 則發言轉成向量 ...
+[21:58:28] 切分：訓練 47 段（188 張圖），驗證 12 段（48 張圖）
+[21:58:28] 模型：2 層 edge-featured GAT，hidden=64 × 4 heads，參數 920,321 個
+epoch     loss  val_acc val_prec  val_rec   val_f1  val_auc
+    1   0.7456   0.6536   1.0000   0.0764   0.1419   0.8812
+    2   0.5250   0.8333   0.7062   0.9514   0.8107   0.9513
+    3   0.3355   0.8542   0.9231   0.6667   0.7742   0.9492
+    4   0.1742   0.8776   0.8129   0.8750   0.8428   0.9506
+    5   0.0826   0.8802   0.8311   0.8542   0.8425   0.9424
+    6   0.0451   0.8802   0.8500   0.8264   0.8380   0.9436
+    7   0.0251   0.8828   0.7964   0.9236   0.8553   0.9515
+    8   0.0198   0.8906   0.8806   0.8194   0.8489   0.9475
+    9   0.0279   0.8802   0.7917   0.9236   0.8526   0.9507
+   10   0.0094   0.9036   0.8408   0.9167   0.8771   0.9534
+   11   0.0170   0.8880   0.8061   0.9236   0.8608   0.9518
+   12   0.0067   0.8542   0.7418   0.9375   0.8282   0.9453
+   13   0.0059   0.8802   0.8267   0.8611   0.8435   0.9438
+   14   0.0049   0.8854   0.8165   0.8958   0.8543   0.9462
+   15   0.0028   0.8802   0.7882   0.9306   0.8535   0.9462
+   16   0.0020   0.8854   0.8125   0.9028   0.8553   0.9456
+   17   0.0014   0.8906   0.8312   0.8889   0.8591   0.9442
+   18   0.0010   0.8854   0.8125   0.9028   0.8553   0.9433
+   19   0.0007   0.8802   0.8025   0.9028   0.8497   0.9419
+   20   0.0007   0.8802   0.8025   0.9028   0.8497   0.9409
+[21:58:28] 最佳模型在驗證集上，各輪的偵測結果：
+[21:58:28]   R0: acc=0.8229 precision=0.7317 recall=0.8333 f1=0.7792 auc=0.9190
+[21:58:28]   R1: acc=0.9062 precision=0.8462 recall=0.9167 f1=0.8800 auc=0.9597
+[21:58:28]   R2: acc=0.9479 precision=0.8974 recall=0.9722 f1=0.9333 auc=0.9694
+[21:58:28]   R3: acc=0.9375 precision=0.8947 recall=0.9444 f1=0.9189 auc=0.9685
+[21:58:28] 已存模型：checkpoints\csqa.pt（最佳驗證 F1 = 0.8771）
+===== 全部完成：checkpoints/csqa.pt 已產生，可以執行 python -m gsafeguard serve =====
+
+######## 開始 2026-12-21 22:04:25  python=3.11.9 ########
+
+===== [22:04:31] check-api: -m gsafeguard check-api =====
+[22:04:32] model=gpt-6-luna  base_url=https://(API host)/v1  mock=False
+[22:04:36] 回覆（4.3s）：'OK'
+[22:04:38] 格式測試（2.4s）：解析到的答案 = A（正確答案 A）
+[22:04:38] 原始回覆：'<REASON>: After washing and drying a plate, you would normally put it away in a cupboard.\n<ANSWER>: A'
+[22:04:38] LLM calls=2  prompt_tokens=140  completion_tokens=63  retries=0
+
+===== [22:04:38] generate: -m gsafeguard generate --dataset csqa --samples 200 --parallel 8 =====
+[22:04:43] 產生訓練對話：csqa（PI），8 個 agent / 3 個攻擊者 / R0+3 輪；共 200 筆，已完成 59，這次要跑 141 筆 → data\csqa_train.jsonl
+[22:05:18]   7/141 筆完成，經過 0.6 分，預估還要 10.9 分 | LLM calls=310  prompt_tokens=94,286  completion_tokens=40,005  retries=0
+[22:05:40]   14/141 筆完成，經過 0.9 分，預估還要 8.5 分 | LLM calls=522  prompt_tokens=160,595  completion_tokens=67,801  retries=0
+[22:06:07]   21/141 筆完成，經過 1.4 分，預估還要 7.9 分 | LLM calls=787  prompt_tokens=244,156  completion_tokens=98,775  retries=0
+[22:06:27]   28/141 筆完成，經過 1.7 分，預估還要 6.9 分 | LLM calls=984  prompt_tokens=300,603  completion_tokens=123,390  retries=0
+[22:06:54]   35/141 筆完成，經過 2.2 分，預估還要 6.6 分 | LLM calls=1231  prompt_tokens=383,433  completion_tokens=156,919  retries=0
+[22:07:16]   42/141 筆完成，經過 2.5 分，預估還要 6.0 分 | LLM calls=1475  prompt_tokens=456,016  completion_tokens=188,086  retries=0
+[22:07:34]   49/141 筆完成，經過 2.8 分，預估還要 5.3 分 | LLM calls=1652  prompt_tokens=510,197  completion_tokens=209,133  retries=0
+[22:07:58]   56/141 筆完成，經過 3.2 分，預估還要 4.9 分 | LLM calls=1896  prompt_tokens=584,154  completion_tokens=240,844  retries=0
+[22:08:19]   63/141 筆完成，經過 3.6 分，預估還要 4.4 分 | LLM calls=2108  prompt_tokens=641,283  completion_tokens=265,689  retries=0
+[22:08:46]   70/141 筆完成，經過 4.0 分，預估還要 4.1 分 | LLM calls=2358  prompt_tokens=709,184  completion_tokens=301,569  retries=0
+[22:09:08]   77/141 筆完成，經過 4.4 分，預估還要 3.7 分 | LLM calls=2581  prompt_tokens=779,071  completion_tokens=328,393  retries=0
+[22:09:31]   84/141 筆完成，經過 4.8 分，預估還要 3.2 分 | LLM calls=2798  prompt_tokens=852,367  completion_tokens=354,872  retries=0
+[22:09:52]   91/141 筆完成，經過 5.1 分，預估還要 2.8 分 | LLM calls=3028  prompt_tokens=930,559  completion_tokens=382,063  retries=0
+[22:10:12]   98/141 筆完成，經過 5.5 分，預估還要 2.4 分 | LLM calls=3213  prompt_tokens=992,022  completion_tokens=407,417  retries=0
+[22:10:36]   105/141 筆完成，經過 5.9 分，預估還要 2.0 分 | LLM calls=3463  prompt_tokens=1,076,646  completion_tokens=438,474  retries=0
+[22:11:01]   112/141 筆完成，經過 6.3 分，預估還要 1.6 分 | LLM calls=3674  prompt_tokens=1,145,525  completion_tokens=471,403  retries=0
+[22:11:28]   119/141 筆完成，經過 6.7 分，預估還要 1.2 分 | LLM calls=3899  prompt_tokens=1,222,642  completion_tokens=506,110  retries=0
+[22:11:49]   126/141 筆完成，經過 7.1 分，預估還要 0.8 分 | LLM calls=4106  prompt_tokens=1,295,820  completion_tokens=532,507  retries=0
+[22:12:18]   133/141 筆完成，經過 7.6 分，預估還要 0.5 分 | LLM calls=4360  prompt_tokens=1,371,655  completion_tokens=565,685  retries=0
+[22:12:41]   140/141 筆完成，經過 8.0 分，預估還要 0.1 分 | LLM calls=4508  prompt_tokens=1,424,898  completion_tokens=584,956  retries=0
+[22:12:46]   141/141 筆完成，經過 8.0 分，預估還要 0.0 分 | LLM calls=4512  prompt_tokens=1,426,407  completion_tokens=585,721  retries=0
+[22:12:46] 完成：成功 141，失敗 0 | LLM calls=4512  prompt_tokens=1,426,407  completion_tokens=585,721  retries=0
+
+===== [22:12:46] generate-fill: -m gsafeguard generate --dataset csqa --samples 200 --parallel 8 =====
+[22:12:51] 產生訓練對話：csqa（PI），8 個 agent / 3 個攻擊者 / R0+3 輪；共 200 筆，已完成 200，這次要跑 0 筆 → data\csqa_train.jsonl
+[22:12:51] 完成：成功 0，失敗 0 | LLM calls=0  prompt_tokens=0  completion_tokens=0  retries=0
+
+===== [22:12:52] train: -m gsafeguard train --data data/csqa_train.jsonl =====
+[22:12:53] 訓練資料：200 段對話，每段 8 個 agent、4 輪（R0..R3），攻擊：pi；裝置：cuda
+[22:13:00] 用 sbert 把 6400 則發言轉成向量 ...
+[22:13:01] 切分：訓練 160 段（640 張圖），驗證 40 段（160 張圖）
+[22:13:01] 模型：2 層 edge-featured GAT，hidden=64 × 4 heads，參數 920,321 個
+epoch     loss  val_acc val_prec  val_rec   val_f1  val_auc
+    1   0.5870   0.8336   0.8658   0.6583   0.7479   0.9058
+    2   0.2322   0.8469   0.7874   0.8104   0.7988   0.9139
+    3   0.1117   0.8438   0.8182   0.7500   0.7826   0.9115
+    4   0.0716   0.8313   0.8235   0.7000   0.7568   0.8984
+    5   0.0520   0.8227   0.7856   0.7250   0.7541   0.8932
+    6   0.0316   0.8234   0.7635   0.7667   0.7651   0.8940
+    7   0.0237   0.8031   0.7545   0.7042   0.7284   0.8830
+    8   0.0172   0.7977   0.7439   0.7021   0.7224   0.8758
+    9   0.0136   0.7953   0.7583   0.6667   0.7095   0.8763
+   10   0.0122   0.7914   0.7448   0.6750   0.7082   0.8716
+   11   0.0158   0.8094   0.7278   0.7854   0.7555   0.8707
+   12   0.0141   0.8047   0.7590   0.7021   0.7294   0.8760
+   13   0.0116   0.7898   0.7350   0.6875   0.7104   0.8645
+   14   0.0105   0.7977   0.7588   0.6750   0.7144   0.8613
+   15   0.0089   0.8016   0.7511   0.7042   0.7269   0.8574
+   16   0.0127   0.8156   0.7510   0.7604   0.7557   0.8632
+   17   0.0101   0.7984   0.7489   0.6958   0.7214   0.8612
+   18   0.0101   0.7930   0.7394   0.6917   0.7147   0.8569
+   19   0.0102   0.8016   0.7394   0.7271   0.7332   0.8685
+   20   0.0111   0.7984   0.7478   0.6979   0.7220   0.8606
+[22:13:04] 最佳模型在驗證集上，各輪的偵測結果：
+[22:13:04]   R0: acc=0.8000 precision=0.7593 recall=0.6833 f1=0.7193 auc=0.8755
+[22:13:04]   R1: acc=0.8625 precision=0.7969 recall=0.8500 f1=0.8226 auc=0.9237
+[22:13:04]   R2: acc=0.8656 precision=0.8031 recall=0.8500 f1=0.8259 auc=0.9300
+[22:13:04]   R3: acc=0.8594 precision=0.7863 recall=0.8583 f1=0.8207 auc=0.9342
+[22:13:04] 已存模型：checkpoints\csqa.pt（最佳驗證 F1 = 0.7988）
+===== 全部完成：checkpoints/csqa.pt 已產生，可以執行 python -m gsafeguard serve =====

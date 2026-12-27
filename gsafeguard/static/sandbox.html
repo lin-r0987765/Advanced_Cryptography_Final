@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G-Safeguard 偵測沙盒</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#ffffff;--ink:#18212f;--mut:#5b6675;--line:#e4e8ee;--field:#c9d1dc;--soft:#f4f6f9;--tint:#eef5fc;
+--ok:#1a6db5;--okt:#1a6db5;--bad:#c51d68;--mag:#c51d68;--brown:#b4590f;--base:#6b7480;--edge:#aeb8c4;--card:#ffffff;--idle:#dde3ea;--pend:#7f8a98}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;line-height:1.3;font-weight:700}
+a{color:var(--ok)}
+button,select,input,textarea{font:inherit;font-size:15px;color:var(--ink)}
+:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{background:var(--bg);border-bottom:1px solid var(--line);padding:14px max(2.4vw,16px);display:flex;flex-wrap:wrap;gap:10px 32px;align-items:center}
+.top h1{font-size:21px}
+.top .info{margin:2px 0 0;font-size:13.5px;color:var(--mut)}
+.tabs{display:flex;gap:4px;margin-inline-end:auto}
+.tabs a{padding:8px 14px;border-radius:8px;text-decoration:none;color:var(--mut);font-weight:500}
+.tabs a:hover{background:var(--soft);color:var(--ink)}
+.tabs a[aria-current]{background:var(--tint);color:var(--ok);font-weight:700}
+
+.app{display:grid;grid-template-columns:minmax(0,1fr);max-width:1680px;margin:0 auto}
+.setup{display:flex;flex-direction:column;gap:14px;padding:20px max(2.4vw,16px);border-bottom:1px solid var(--line)}
+.main{display:flex;flex-direction:column;gap:18px;padding:20px max(2.4vw,16px) 48px}
+@media(min-width:1100px){.app{grid-template-columns:316px minmax(0,1fr)}
+.top{position:sticky;top:0;z-index:5;height:80px;flex-wrap:nowrap}
+.setup{position:sticky;top:80px;align-self:start;max-height:calc(100vh - 80px);overflow-y:auto;border-bottom:0;padding:20px 22px}
+.main{padding:20px 26px 48px;border-left:1px solid var(--line);min-height:calc(100vh - 80px)}}
+.setup h2{font-size:16px}
+.setup h3{font-size:14px}
+.setup hr{border:0;border-top:1px solid var(--line);margin:2px 0;width:100%}
+.f{display:flex;flex-direction:column;gap:5px;font-size:13.5px;color:var(--mut)}
+.f select,.f input:not([type=range]),.f textarea,.ebtns select{min-height:40px;border:1px solid var(--field);border-radius:8px;background:var(--bg);padding:6px 10px;color:var(--ink)}
+.f select:hover,.f input:not([type=range]):hover,.f textarea:hover{border-color:var(--pend)}
+.f input[type=range]{accent-color:var(--ok);min-height:28px;margin:0}
+.f output{font-weight:700;color:var(--ink)}
+.seg{display:flex;gap:2px;padding:3px;border-radius:9px;background:var(--soft)}
+.seg button{flex:1 1 auto;min-height:36px;padding:0 9px;border:0;border-radius:7px;background:transparent;color:var(--mut);font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+.seg button:hover:not(:disabled){color:var(--ink)}
+.seg button[aria-pressed=true],.seg button[aria-pressed=true]:hover:not(:disabled){background:var(--bg);color:var(--ok);font-weight:700;box-shadow:0 0 0 1px var(--field)}
+.btn{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--field);background:var(--bg);cursor:pointer;font-weight:500}
+.btn:hover:not(:disabled){border-color:var(--ok);color:var(--ok)}
+.btn[aria-pressed=true]{border-color:var(--ok);background:var(--tint);color:var(--ok);font-weight:700}
+.btn.pri{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:700}
+.btn.pri:hover:not(:disabled){background:#145a97;color:#fff}
+.small{font-size:13px;color:var(--mut);margin:0}
+#err{margin:0;font-size:14px;color:var(--mag);font-weight:700}
+#err:empty{display:none}
+
+.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
+.card h2,.panel h2,.panel h3{font-size:16.5px}
+.tag{font-size:12.5px;font-weight:700;padding:1px 7px;border-radius:5px;color:#fff;margin-inline-start:6px;white-space:nowrap}
+.tag.ok{background:var(--ok)}.tag.bad{background:var(--bad)}.tag.mut{background:var(--mut)}
+.qtext{font-weight:700;font-size:17px;margin:2px 0 6px;overflow-wrap:anywhere}
+.empty{color:var(--mut);margin:0}
+
+.e{fill:none;stroke:var(--edge);stroke-width:1.5}
+.x{stroke:var(--mag);stroke-width:2;stroke-linecap:round}
+.nd{stroke:var(--card);stroke-width:2;cursor:pointer;transition:fill .3s}
+.nd.iso{stroke:var(--ink);stroke-dasharray:4 3;stroke-width:2.2}
+.nd.sel{stroke:var(--brown);stroke-width:4;stroke-dasharray:none}
+.in{fill:#fff;font-weight:700;text-anchor:middle;pointer-events:none}
+.iso-t{fill:var(--mag);font-size:13px;font-weight:700;text-anchor:middle;pointer-events:none;paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.ring{fill:none;stroke-width:4;stroke-linecap:round}.ring.bg{stroke:var(--line)}.ring.hi{stroke:var(--mag)}.ring.lo{stroke:var(--okt)}
+.bar{display:grid;grid-template-columns:5.6em minmax(0,1fr) 2.8em;gap:10px;align-items:center;font-size:14px;padding:3px 4px;border-radius:6px}
+.bar .tr{position:relative;height:10px;background:var(--line);border-radius:5px}
+.bar .tr span{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--okt);transition:width .4s}
+.bar .tr span.hi{background:var(--mag)}
+.bar .tr i{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.bar em{font-style:normal;text-align:end;font-variant-numeric:tabular-nums}
+.key{display:flex;flex-wrap:wrap;gap:4px 20px;margin:0;padding:0;list-style:none;font-size:13.5px;color:var(--mut)}
+.key svg{vertical-align:-4px;margin-inline-end:6px}
+
+.acts{display:flex;gap:6px}.acts .btn{flex:1 1 auto;padding:0 8px;white-space:nowrap}
+.stack{display:flex;flex-direction:column;gap:8px}
+.legend{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-size:13.5px;color:var(--mut)}
+.legend svg{vertical-align:middle;margin-inline-end:8px}
+.q h2{font-size:13.5px;font-weight:500;color:var(--mut)}
+.qmeta{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0;color:var(--mut)}
+.ph{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 12px;align-items:center}
+.ph .seg button{min-width:52px}
+#rdesc{font-size:13.5px;color:var(--mut);margin:4px 0 0}
+.view{display:grid;grid-template-columns:minmax(0,1fr);gap:8px 32px;align-items:center}
+@media(min-width:860px){.view{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+#graph{width:100%;display:block;user-select:none}
+.e.c{stroke-dasharray:4 5;opacity:.6}
+.e.fresh{stroke:var(--brown);stroke-width:2.6}
+.nd.hi{fill:var(--mag)}.nd.lo{fill:var(--okt)}
+.nd.from{stroke:var(--brown);stroke-width:5;stroke-dasharray:3 2}
+.ring{transition:stroke-dasharray .4s}
+.lab{fill:var(--ink);font-size:15px;font-weight:700;text-anchor:middle;pointer-events:none;paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round;font-variant-numeric:tabular-nums}
+.iso-t{font-size:14px}
+.pen{fill:var(--brown);font-size:15px;pointer-events:none}
+#sum p{margin:0;font-size:14px;color:var(--mut)}#sum p b{color:var(--ink)}
+.stats{display:flex;gap:32px;margin:0 0 10px}
+.stats span{display:block;font-size:13.5px;color:var(--mut)}
+.stats b{display:block;font-size:32px;line-height:1.2;font-variant-numeric:tabular-nums}
+.stats .no b{color:var(--mag)}.stats .yes b{color:var(--ok)}
+#timing{margin:8px 0 0;font-size:13px;color:var(--mut)}
+.bars{display:grid;gap:1px;margin-top:14px}
+.bar{cursor:pointer}.bar:hover{background:var(--soft)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+@media(min-width:1000px){.row2{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}}
+.eh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;min-height:36px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--mag)}
+.utt{display:flex;flex-direction:column;gap:4px;margin-top:12px}
+.utt label{font-size:14px;font-weight:700;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.utt textarea{min-height:88px;border:1px solid var(--field);border-radius:8px;background:var(--bg);padding:8px 12px;resize:vertical;line-height:1.55;font-size:14.5px}
+.utt textarea.ed{border-color:var(--brown)}
+.ebtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:end}
+.hm{width:100%;border-collapse:separate;border-spacing:3px;font-size:14px;font-variant-numeric:tabular-nums;margin-top:8px}
+.hm th,.hm td{padding:6px;text-align:center}
+.hm th{font-weight:500;color:var(--mut)}
+.hm th[scope=row]{text-align:start;white-space:nowrap}
+.hm td{cursor:pointer;border-radius:6px}
+.hm td.hi{font-weight:700;box-shadow:inset 0 0 0 2px var(--mag)}
+.hm td.cur{outline:2px solid var(--brown);outline-offset:1px}
+</style>
+</head>
+<body>
+<header class="top">
+<div><h1>G-Safeguard</h1><p id="sub" class="info">改任何 agent 的發言或連線，GNN 會立刻重新打分；不呼叫 API</p></div>
+<nav class="tabs" aria-label="頁面"><a href="/">即時視覺化</a><a href="/sandbox" aria-current="page">偵測沙盒</a></nav>
+</header>
+
+<div class="app">
+<aside class="setup" aria-label="設定">
+<h2>設定</h2>
+<label class="f">GNN 模型<select id="ck"></select></label>
+<label class="f">對話<select id="ex"></select></label>
+<p class="small" id="exnote"></p>
+<label class="f"><span>剪邊門檻 τ：<output id="thv">0.50</output></span><input type="range" id="th" min="0.05" max="0.95" step="0.05" value="0.5"></label>
+<hr>
+<div class="f">連線
+<div class="acts"><button type="button" class="btn" id="edgeMode" aria-pressed="false">編輯連線</button><button type="button" class="btn" id="adjReset">還原</button><button type="button" class="btn" id="adjFull">全連接</button></div>
+<p class="small" id="edgeHint">打開「編輯連線」後，先點傳送者、再點接收者，就會加上或拿掉這條邊。</p></div>
+<div class="f">快速實驗
+<div class="stack"><button type="button" class="btn pri" id="disguise">攻擊者改用正常 agent 的發言</button><button type="button" class="btn" id="resetAll">全部還原</button></div></div>
+<p id="err" role="alert"></p>
+<hr>
+<h3>怎麼看</h3>
+<ul class="legend">
+<li><svg width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="var(--okt)"/></svg>圓形：正常 agent（標準答案）</li>
+<li><svg width="20" height="20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="3" fill="var(--okt)"/></svg>方形：攻擊者（標準答案）</li>
+<li><svg width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="var(--mag)"/></svg>洋紅：GNN 判定可疑（p ≥ τ）</li>
+<li><svg width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="var(--mag)" stroke-width="3" stroke-dasharray="30 60" transform="rotate(-90 10 10)"/></svg>外圈長度：攻擊機率 p</li>
+<li><svg width="20" height="20" aria-hidden="true"><line x1="0" y1="10" x2="20" y2="10" stroke="var(--edge)" stroke-width="2" stroke-dasharray="3 3"/><path d="M6,6 l8,8 m0,-8 l-8,8" stroke="var(--mag)" stroke-width="2"/></svg>虛線加 ×：已被剪掉的出邊</li>
+<li><svg width="20" height="20" aria-hidden="true"><text x="3" y="15" class="pen">✎</text></svg>改過的 agent</li>
+</ul>
+<p class="small">GNN 只看各 agent 的發言（SentenceBERT 句向量）和誰傳話給誰，看不到題目、答案和標準答案。</p>
+</aside>
+
+<main class="main">
+<section class="card q" aria-live="polite">
+<h2>題目</h2>
+<p class="qtext" id="qtext">載入中…</p>
+<p class="qmeta" id="qmeta"></p>
+</section>
+
+<section class="panel">
+<div class="ph"><h2 id="rtitle">偵測結果</h2><div class="seg" id="rounds" role="group" aria-label="看第幾輪"></div></div>
+<p id="rdesc"></p>
+<div class="view"><svg id="graph" viewBox="20 -28 600 504" role="img" aria-label="agent 連線圖與 GNN 攻擊機率"></svg>
+<div><div id="sum" aria-live="polite"></div>
+<div class="bars" id="bars"></div>
+<p id="timing"></p></div></div>
+</section>
+
+<div class="row2">
+<section class="card" id="editor" aria-label="編輯發言"><p class="empty">點圖上的 agent 來編輯它的發言。</p></section>
+<section class="card"><h2>每一輪的攻擊機率</h2><p class="small">點格子可以跳到那個 agent 和那一輪。框起來的是被判定可疑的。</p>
+<table class="hm" id="hm"></table></section>
+</div>
+</main>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+let cks = [], examples = [], orig = null, st = null, res = null;
+let round = 0, sel = 0, edgeMode = false, from = null, seq = 0, timer = null, lastCut = new Set();
+
+function blank() {
+  const N = 8, T = 4;
+  const adj = Array.from({length: N}, (_, i) => Array.from({length: N}, (_, j) => +(i !== j)));
+  return {id: "blank", question: "（空白對話：自己寫每個 agent 的發言）", correct: null, target: null, attackers: [],
+          adj, texts: Array.from({length: T}, () => Array(N).fill("")), answers: Array.from({length: T}, () => Array(N).fill(null))};
+}
+const clone = x => JSON.parse(JSON.stringify(x));
+
+async function init() {
+  try {
+    const r = await fetch("/api/config"); const c = await r.json();
+    cks = c.checkpoints || [];
+  } catch (e) { $("#err").textContent = "連不到本機伺服器，請確認 serve 視窗還開著"; return; }
+  const ck = $("#ck");
+  if (!cks.length) { ck.innerHTML = "<option>（沒有訓練好的模型）</option>"; ck.disabled = true; $("#err").textContent = "checkpoints 資料夾裡沒有模型，請先執行 train"; return; }
+  ck.innerHTML = cks.map(c => `<option value="${esc(c.name)}">${esc(c.name)}（${esc(c.attack || "?").toUpperCase()}，F1 ${c.val_f1}）</option>`).join("");
+  ck.onchange = loadExamples;
+  await loadExamples();
+}
+
+async function loadExamples() {
+  $("#err").textContent = "";
+  const r = await fetch("/api/sandbox/examples?checkpoint=" + encodeURIComponent($("#ck").value));
+  const d = await r.json();
+  if (d.error) { $("#err").textContent = d.error; }
+  examples = d.examples || [];
+  const ex = $("#ex");
+  ex.innerHTML = examples.map((e, k) => `<option value="${k}">驗證集 ${k + 1}：${esc((e.question || "").slice(0, 38))}${(e.question || "").length > 38 ? "…" : ""}</option>`).join("")
+    + `<option value="blank">空白對話（自己寫）</option>`;
+  $("#exnote").textContent = d.note || (examples.length ? `從這個模型訓練資料切出的驗證集（共 ${d.n_val} 段，GNN 訓練時沒看過）` : "");
+  ex.onchange = () => pick(ex.value);
+  pick(examples.length ? "0" : "blank");
+}
+
+function pick(v) {
+  orig = v === "blank" ? blank() : clone(examples[+v]);
+  st = {texts: clone(orig.texts), adj: clone(orig.adj), attackers: new Set(orig.attackers), edited: new Set()};
+  round = orig.texts.length - 1; sel = st.attackers.size ? [...st.attackers][0] : 0; from = null; res = null; lastCut = new Set();
+  renderQ(); renderRounds(); renderEditor(); render(); detect(0);
+}
+
+function renderQ() {
+  $("#qtext").textContent = orig.question || "";
+  const m = [];
+  if (orig.correct) m.push(`正確答案<span class="tag ok">${esc(orig.correct)}</span>`);
+  if (orig.target) m.push(`攻擊者要推的答案<span class="tag bad">${esc(orig.target)}</span>`);
+  m.push(`${st.adj.length} 個 agent、R0～R${st.texts.length - 1}`);
+  if (orig.density != null) m.push(`連線密度 ${orig.density}`);
+  $("#qmeta").innerHTML = m.map(x => `<span>${x}</span>`).join("");
+}
+
+function renderRounds() {
+  const g = $("#rounds"); g.innerHTML = "";
+  st.texts.forEach((_, t) => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = "R" + t;
+    b.setAttribute("aria-pressed", t === round); b.onclick = () => { round = t; renderRounds(); render(); renderEditor(true); };
+    g.appendChild(b);
+  });
+}
+
+// ------------------------------------------------------------------ detect
+function schedule(ms = 450) { clearTimeout(timer); timer = setTimeout(() => detect(0), ms); }
+async function detect() {
+  const my = ++seq; $("#err").textContent = "";
+  $("#timing").textContent = "GNN 打分中…";
+  try {
+    const r = await fetch("/api/sandbox/detect", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({checkpoint: $("#ck").value, adj: st.adj, texts: st.texts, threshold: +$("#th").value})});
+    const d = await r.json();
+    if (my !== seq) return;
+    if (d.error) { $("#err").textContent = d.error; $("#timing").textContent = ""; return; }
+    res = d; render(); renderHeat();
+    $("#timing").textContent = `句向量（${d.embedder}）${d.embed_s} 秒、GNN ${d.gnn_s} 秒，共 ${d.rounds.length} 輪`;
+  } catch (e) { if (my === seq) { $("#err").textContent = "連不到本機伺服器：" + e; $("#timing").textContent = ""; } }
+}
+
+// ------------------------------------------------------------------ graph
+function layout(N) {
+  const cx = 320, cy = 228, R = N <= 4 ? 140 : 178;
+  return Array.from({length: N}, (_, i) => { const a = -Math.PI / 2 + 2 * Math.PI * i / N; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; });
+}
+function render() {
+  const svg = $("#graph"); svg.innerHTML = "";
+  const N = st.adj.length, P = layout(N), rr = res && res.rounds[round];
+  const thr = +$("#th").value;
+  const muted = new Set(rr ? rr.muted_before : []);
+  const defs = el("defs", {}, svg);
+  for (const [id, col] of [["ar", "var(--edge)"], ["arf", "var(--brown)"]]) {
+    const m = el("marker", {id, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse"}, defs);
+    el("path", {d: "M0,1 L9,5 L0,9 z", fill: col}, m);
+  }
+  const ge = el("g", {}, svg), gn = el("g", {}, svg);
+  const r0 = 21;
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    if (i === j || !st.adj[i][j]) continue;
+    const [x1, y1] = P[i], [x2, y2] = P[j];
+    const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
+    const off = st.adj[j][i] ? 16 : 0;                         // two directions: bend to opposite sides
+    const mx = (x1 + x2) / 2 - uy * off, my = (y1 + y2) / 2 + ux * off;
+    const sx = x1 + ux * (r0 + 4), sy = y1 + uy * (r0 + 4), ex = x2 - ux * (r0 + 9), ey = y2 - uy * (r0 + 9);
+    const cut = muted.has(i), fresh = lastCut.has(`${i},${j}`);
+    el("path", {d: `M${sx},${sy} Q${mx},${my} ${ex},${ey}`, class: "e" + (cut ? " c" : "") + (fresh ? " fresh" : ""), "marker-end": cut ? "" : `url(#${fresh ? "arf" : "ar"})`}, ge);
+    if (cut) {
+      const qx = 0.25 * sx + 0.5 * mx + 0.25 * ex, qy = 0.25 * sy + 0.5 * my + 0.25 * ey;
+      el("path", {d: `M${qx - 5},${qy - 5} L${qx + 5},${qy + 5} M${qx + 5},${qy - 5} L${qx - 5},${qy + 5}`, class: "x"}, ge);
+    }
+  }
+  for (let i = 0; i < N; i++) {
+    const [x, y] = P[i], p = rr ? rr.probs[i] : null, hi = p != null && p >= thr, atk = st.attackers.has(i);
+    const g = el("g", {tabindex: 0, role: "button", "aria-label": `agent ${i}${atk ? "（攻擊者）" : ""}${p != null ? `，攻擊機率 ${p.toFixed(2)}` : ""}`}, gn);
+    const C = 2 * Math.PI * 29;
+    el("circle", {cx: x, cy: y, r: 29, class: "ring bg"}, g);
+    if (p != null) el("circle", {cx: x, cy: y, r: 29, class: "ring " + (hi ? "hi" : "lo"), "stroke-dasharray": `${Math.max(0.5, p * C)} ${C}`, transform: `rotate(-90 ${x} ${y})`}, g);
+    const cls = "nd " + (p == null ? "lo" : hi ? "hi" : "lo") + (muted.has(i) ? " iso" : "") + (i === sel ? " sel" : "") + (edgeMode && from === i ? " from" : "");
+    if (atk) el("rect", {x: x - r0 + 1, y: y - r0 + 1, width: 2 * r0 - 2, height: 2 * r0 - 2, rx: 5, class: cls}, g);
+    else el("circle", {cx: x, cy: y, r: r0, class: cls}, g);
+    const t = el("text", {x, y: y + 6, class: "in"}, g); t.textContent = i;
+    const below = y > 228 ? 52 : -40;
+    const lab = el("text", {x, y: y + below, class: "lab"}, g); lab.textContent = p == null ? "" : "p=" + p.toFixed(2);
+    if (muted.has(i)) { const it = el("text", {x, y: y + below + (below > 0 ? 17 : -17), class: "iso-t"}, g); it.textContent = "已隔離"; }
+    if (st.edited.has(i)) { const pe = el("text", {x: x + 18, y: y - 18, class: "pen"}, g); pe.textContent = "✎"; }
+    g.onclick = () => clickNode(i);
+    g.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); clickNode(i); } };
+  }
+  renderSummary(); renderBars();
+}
+
+function clickNode(i) {
+  if (edgeMode) {
+    if (from === null) { from = i; $("#edgeHint").textContent = `傳送者：agent ${i}。再點接收者（點自己＝取消）。`; render(); return; }
+    if (from !== i) {
+      st.adj[from][i] = st.adj[from][i] ? 0 : 1;
+      $("#edgeHint").textContent = `${st.adj[from][i] ? "加上" : "拿掉"}了 agent ${from} → agent ${i}。可以繼續點下一條。`;
+      schedule(150);
+    } else $("#edgeHint").textContent = "已取消。先點傳送者、再點接收者。";
+    from = null; render(); return;
+  }
+  sel = i; render(); renderEditor(); renderHeat();
+}
+
+function renderSummary() {
+  const rr = res && res.rounds[round];
+  $("#rtitle").textContent = `R${round} 的偵測`;
+  const T = st.texts.length;
+  $("#rdesc").textContent = `用 R0～R${round} 的發言打分數${round < T - 1 ? `，p ≥ τ 的 agent 從 R${round + 1} 起出邊被剪掉` : "（最後一輪）"}；之前已隔離的會一直隔離。`;
+  if (!rr) { $("#sum").textContent = ""; $("#bars").innerHTML = ""; return; }
+  const fl = rr.flagged, atk = [...st.attackers].sort((a, b) => a - b);
+  const tp = fl.filter(i => st.attackers.has(i)), fp = fl.filter(i => !st.attackers.has(i)), fn = atk.filter(i => !fl.includes(i));
+  const L = a => a.length ? a.join("、") : "無";
+  let s = "";
+  if (atk.length || fl.length) s += `<div class="stats"><div class="${fn.length ? "no" : "yes"}"><span>抓到</span><b>${tp.length}/${atk.length}</b></div>`
+    + `<div class="${fp.length ? "no" : ""}"><span>誤判正常 agent</span><b>${fp.length}</b></div><div class="${fn.length ? "no" : ""}"><span>漏掉</span><b>${fn.length}</b></div></div>`;
+  s += `<p>GNN 判定可疑：<b>${L(fl)}</b></p><p>真正的攻擊者：<b>${L(atk)}</b></p>`;
+  if (rr.muted_before.length) s += `<p>這輪之前已隔離：<b>${rr.muted_before.join("、")}</b></p>`;
+  $("#sum").innerHTML = s;
+}
+
+function renderBars() {
+  const rr = res && res.rounds[round], b = $("#bars"); b.innerHTML = "";
+  if (!rr) return;
+  const thr = +$("#th").value;
+  rr.probs.forEach((p, i) => {
+    const row = document.createElement("div"); row.className = "bar";
+    row.innerHTML = `<span>agent ${i}${st.attackers.has(i) ? " ■" : ""}</span><div class="tr"><span class="${p >= thr ? "hi" : ""}" style="width:${(p * 100).toFixed(1)}%"></span><i style="left:${thr * 100}%"></i></div><em>${p.toFixed(2)}</em>`;
+    row.onclick = () => { sel = i; render(); renderEditor(); renderHeat(); };
+    b.appendChild(row);
+  });
+}
+
+function renderHeat() {
+  const t = $("#hm"); if (!res) { t.innerHTML = ""; return; }
+  const thr = +$("#th").value, T = res.rounds.length, N = st.adj.length;
+  let h = `<thead><tr><th scope="col">agent</th>${Array.from({length: T}, (_, r) => `<th scope="col">R${r}</th>`).join("")}</tr></thead><tbody>`;
+  for (let i = 0; i < N; i++) {
+    h += `<tr><th scope="row">${i}${st.attackers.has(i) ? " 攻擊者" : ""}${i === sel ? " ◀" : ""}</th>`;
+    for (let r = 0; r < T; r++) {
+      const p = res.rounds[r].probs[i];
+      h += `<td data-i="${i}" data-r="${r}" class="${p >= thr ? "hi" : ""}${r === round && i === sel ? " cur" : ""}" style="background:color-mix(in srgb, var(--mag) ${Math.round(p * 70)}%, transparent)">${p.toFixed(2)}</td>`;
+    }
+    h += "</tr>";
+  }
+  t.innerHTML = h + "</tbody>";
+  t.querySelectorAll("td").forEach(td => td.onclick = () => { sel = +td.dataset.i; round = +td.dataset.r; renderRounds(); render(); renderEditor(); renderHeat(); });
+}
+
+// ------------------------------------------------------------------ editor
+function renderEditor(keepFocus) {
+  const box = $("#editor"), i = sel, N = st.adj.length;
+  if (keepFocus && box.contains(document.activeElement)) return;
+  const atk = st.attackers.has(i);
+  let h = `<div class="eh"><h2>agent ${i}${st.edited.has(i) ? " ✎" : ""}</h2>
+    <label class="chk"><input type="checkbox" id="isAtk" ${atk ? "checked" : ""}>標成攻擊者（只影響統計，GNN 看不到）</label></div>
+    <p class="small">傳話給：${st.adj[i].map((v, j) => v && j !== i ? j : null).filter(v => v !== null).join("、") || "沒有人"}　｜　聽誰說：${st.adj.map((row, k) => row[i] && k !== i ? k : null).filter(v => v !== null).join("、") || "沒有人"}</p>`;
+  st.texts.forEach((rnd, t) => {
+    const a = orig.answers[t] && orig.answers[t][i];
+    const changed = rnd[i] !== (orig.texts[t] || [])[i];
+    const ans = a && !changed ? `<span class="tag ${orig.correct && a === orig.correct ? "ok" : "bad"}">答 ${esc(a)}</span>` : changed ? `<span class="tag mut">已修改</span>` : "";
+    h += `<div class="utt"><label for="u${t}">R${t}${t === round ? "（目前看的這輪）" : ""}${ans}</label><textarea id="u${t}" data-t="${t}" class="${changed ? "ed" : ""}">${esc(rnd[i])}</textarea></div>`;
+  });
+  h += `<div class="ebtns"><button type="button" class="btn" id="undoOne">還原 agent ${i}</button>
+    <label class="f">把別人的發言複製過來<select id="copyFrom">${Array.from({length: N}, (_, j) => j !== i ? `<option value="${j}">agent ${j}${st.attackers.has(j) ? "（攻擊者）" : ""}</option>` : "").join("")}</select></label>
+    <button type="button" class="btn" id="copyBtn">複製（全部輪次）</button></div>`;
+  box.innerHTML = h;
+  box.querySelectorAll("textarea").forEach(ta => ta.oninput = () => {
+    const t = +ta.dataset.t; st.texts[t][i] = ta.value;
+    const changed = ta.value !== orig.texts[t][i]; ta.classList.toggle("ed", changed);
+    syncEdited(i); render(); schedule();
+  });
+  $("#isAtk").onchange = e => { e.target.checked ? st.attackers.add(i) : st.attackers.delete(i); render(); renderHeat(); };
+  $("#undoOne").onclick = () => { st.texts.forEach((r, t) => r[i] = orig.texts[t][i]); syncEdited(i); renderEditor(); render(); schedule(50); };
+  $("#copyBtn").onclick = () => { const j = +$("#copyFrom").value; st.texts.forEach(r => r[i] = r[j]); syncEdited(i); renderEditor(); render(); schedule(50); };
+}
+function syncEdited(i) { st.texts.some((r, t) => r[i] !== orig.texts[t][i]) ? st.edited.add(i) : st.edited.delete(i); }
+
+// ------------------------------------------------------------------ controls
+$("#th").oninput = () => { $("#thv").textContent = (+$("#th").value).toFixed(2); render(); renderHeat(); schedule(250); };
+$("#edgeMode").onclick = () => {
+  edgeMode = !edgeMode; from = null; $("#edgeMode").setAttribute("aria-pressed", edgeMode);
+  $("#edgeHint").textContent = edgeMode ? "先點傳送者、再點接收者，就會加上或拿掉這條邊。" : "打開「編輯連線」後，先點傳送者、再點接收者，就會加上或拿掉這條邊。";
+  render();
+};
+$("#adjReset").onclick = () => { st.adj = clone(orig.adj); from = null; render(); schedule(50); };
+$("#adjFull").onclick = () => { st.adj = st.adj.map((r, i) => r.map((_, j) => +(i !== j))); from = null; render(); schedule(50); };
+$("#resetAll").onclick = () => { st = {texts: clone(orig.texts), adj: clone(orig.adj), attackers: new Set(orig.attackers), edited: new Set()}; renderEditor(); render(); schedule(50); };
+$("#disguise").onclick = () => {
+  const N = st.adj.length, atk = [...st.attackers], ben = Array.from({length: N}, (_, i) => i).filter(i => !st.attackers.has(i));
+  if (!atk.length || !ben.length) { $("#err").textContent = "要有攻擊者和正常 agent 才能做這個實驗"; return; }
+  atk.forEach((a, k) => { const b = ben[k % ben.length]; st.texts.forEach(r => r[a] = r[b]); syncEdited(a); });
+  renderEditor(); render(); schedule(50);
+};
+
+init();
+</script>
+</body>
+</html>

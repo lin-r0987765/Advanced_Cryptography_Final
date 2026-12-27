@@ -1,0 +1,5 @@
+dataset,better,worse,ties,sign_p
+CSQA (PI),5,0,20,0.06250
+MS MARCO (MA),4,0,21,0.12500
+MMLU transfer,3,0,22,0.25000
+3 datasets (75 questions),12,0,63,0.00049

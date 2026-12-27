@@ -1,0 +1,15 @@
+# 真實的 API key 與位址只放在 .env，絕對不要上傳
+.env
+.env.*
+!.env.example
+
+# 第三方資料：由程式自動下載，不在這裡重新散布
+data/msmarco.json
+data/.cache/
+
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+logs/*_status.json
+results/live_runs.jsonl
