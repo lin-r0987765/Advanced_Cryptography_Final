@@ -3,7 +3,7 @@
 高等密碼學期末專題。重新實作 ACL 2025 論文 **G-Safeguard**：在多個 LLM agent 互相討論的系統中，用圖神經網路找出被攻擊的 agent，再剪掉它往外的連線，阻止錯誤答案擴散。
 
 - 📄 技術報告：[docs/report.pdf](docs/report.pdf)
-- 🎬 5 分鐘成果影片：**（影片網址貼在這裡）**
+- 🎬 5 分鐘成果影片：[https://youtu.be/9WXaxhxZ41I](https://youtu.be/9WXaxhxZ41I)
 - 📊 完整結果表：[docs/RESULTS.md](docs/RESULTS.md)
 
 ## 1. 研究目的
